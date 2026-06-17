@@ -1,0 +1,229 @@
+# Sistema de Optimización Logística
+
+Aplicación de escritorio para simular, analizar y optimizar el layout de una bodega de distribución.
+
+## Requisitos
+
+- Python 3.11+
+- Windows / Linux / Mac
+
+## Instalación
+
+```bash
+# Clonar o descargar el proyecto
+cd mi_proyecto_logistica
+
+# Crear entorno virtual
+python -m venv venv
+
+# Activar entorno virtual
+# Windows:
+venv\Scripts\activate
+# Linux/Mac:
+source venv/bin/activate
+
+# Instalar dependencias
+pip install customtkinter matplotlib seaborn pandas numpy
+
+Ejecución:
+python main.py
+
+Estructura:
+mi_proyecto_logistica/
+├── main.py              # Punto de entrada
+├── app.py               # Clase principal de la aplicación
+├── config/
+│   └── settings.py      # Colores, fuentes y constantes
+├── core/                # Lógica de negocio (sin interfaz)
+│   ├── simulator.py     # Genera datos sintéticos
+│   ├── optimizer.py     # Análisis ABC + Slotting
+│   └── router.py        # Algoritmo TSP de ruteo
+├── ui/                  # Interfaz gráfica
+│   ├── sidebar.py       # Panel lateral con controles
+│   ├── dashboard_tab.py # Métricas y gráficos
+│   ├── inventory_tab.py # Tabla de inventario
+│   ├── orders_tab.py    # Tabla de pedidos
+│   ├── heatmap_tab.py   # Mapas de calor
+│   ├── routing_tab.py   # Visualización de ruta
+│   └── logs_tab.py      # Registro de actividad
+└── utils/
+    └── helpers.py       # Funciones auxiliares
+
+Funcionamiento
+
+Paso 1: Generar Datos
+Crea un almacén virtual con los parámetros que definas:
+SKUs: Cantidad de productos únicos
+Pasillos: Número de pasillos independientes
+Racks: Cuerpos de estantería por pasillo
+Niveles: Altura de los racks
+Pedidos: Historial de demanda a simular
+
+Los datos se generan con sesgo de Pareto: ~20% de los SKUs concentran ~80% de la demanda.
+
+Paso 2: Análisis ABC
+Clasifica los SKUs según su rotación histórica:
+Table
+Clase	% Demanda	Estrategia de ubicación
+A	      0-80%	     Cerca del despacho
+B	     80-95%	     Zona intermedia
+C	    95-100%	     Fondo del almacén
+
+Paso 3: Optimizar Slotting
+Reubica los productos aplicando la regla: más rotación = más cerca del origen.
+Ordena racks por distancia al punto (0,0)
+Ordena SKUs por demanda descendente
+Asigna el SKU #1 al rack #1, SKU #2 al rack #2, etc.
+
+Paso 4: Simular Picking
+Evalúa el impacto operativo comparando dos rutas:
+Table
+Métrica             	Descripción
+Distancia Inicial   	Recorrido sin optimizar (layout original)
+Distancia Optimizada	Recorrido con TSP (layout nuevo)
+Reducción	            % de ahorro en caminata
+
+Algoritmo: TSP Heurística del Vecino Más Cercano
+
+Pestañas del Dashboard
+Table
+Pestaña	            Contenido
+Dashboard           Métricas en tiempo real + gráficos ABC y Pareto
+Inventario	        Tabla completa con filtro por categoría A/B/C
+Pedidos	            Historial de pedidos simulados
+Mapas de Calor   	Comparación visual: layout inicial vs optimizado
+Ruta Picking    	Visualización gráfica de la ruta + secuencia de recogida
+Logs	            Registro detallado de cada operación
+ 
+Tecnologías
+CustomTkinter: Interfaz gráfica moderna con tema oscuro
+Matplotlib + Seaborn: Visualización de datos y heatmaps
+Pandas: Manipulación de datos tabulares
+NumPy: Generación de números aleatorios y distribuciones
+
+Próximas Mejoras
+[ ] Exportar resultados a CSV/Excel
+[ ] Guardar configuraciones de bodega
+[ ] Comparar múltiples escenarios
+[ ] Métricas de tiempo (además de distancia)
+
+Dashboard
+¿Qué muestra?
+El resumen ejecutivo de toda la operación. Es la primera vista que ves al abrir la app.
+Contenido:
+5 tarjetas de métricas en tiempo real:
+Total de SKUs
+Total de pedidos simulados
+Distancia inicial (antes de optimizar)
+Distancia optimizada (después de optimizar)
+% de reducción (KPI de ahorro)
+Gráfico de barras ABC: Cuántos SKUs hay en cada clase (A, B, C) con colores distintivos
+Curva de Pareto: Línea que muestra cómo se acumula la demanda. Te permite ver visualmente dónde cortan las clases A (80%) y B (95%)
+¿Cuándo se actualiza?
+Automáticamente tras ejecutar cada paso del flujo.
+
+Inventario
+¿Qué muestra?
+La tabla completa de todos los productos de la bodega.
+Columnas:
+Table
+Columna	         Significado
+SKU	             Código único del producto
+Producto	     Nombre de referencia
+Cat	             Categoría ABC (A/B/C)
+Pas	             Número de pasillo
+Rack	         Número de estantería
+Niv	             Nivel de altura
+X	             Coordenada horizontal (metros)
+Y	             Coordenada vertical (metros)
+Demanda	         Unidades totales solicitadas
+Funcionalidad:
+Filtro por categoría: Combo box para ver solo A, solo B, solo C, o todos
+Colores: Las filas se pintan según la categoría (rojo=A, amarillo=B, verde=C)
+Límite: Muestra máximo 500 registros para no laggear la interfaz
+¿Cuándo se actualiza?
+Paso 1: Carga el inventario inicial
+Paso 2: Recarga con las categorías ABC asignadas
+
+Pedidos
+¿Qué muestra?
+El historial completo de pedidos simulados.
+Columnas:
+Table
+Columna	        Significado
+ID Pedido	    Código único del pedido
+Fecha	        Fecha de generación
+SKU	            Producto solicitado
+Cantidad	    Unidades pedidas
+¿Para qué sirve?
+Verificar que la demanda sigue el sesgo de Pareto y auditar qué productos se piden juntos.
+¿Cuándo se actualiza?
+Tras el Paso 1 (Generar Datos).
+
+Mapas de Calor
+¿Qué muestra?
+Dos mapas de calor lado a lado que comparan la densidad de tráfico:
+Table
+Mapa	           Descripción	                    ¿Qué revela?
+Layout Inicial	   Tráfico con ubicación aleatoria	El calor está disperso, sin patrón
+Layout Optimizado  Tráfico tras reubicar los SKUs	El calor se concentra al frente (cerca del origen)
+Escala de colores:
+🟡 Amarillo claro = Poco tráfico
+🟠 Naranja = Tráfico medio
+🔴 Rojo intenso = Mucho tráfico
+¿Para qué sirve?
+Visualizar de forma inmediata si la optimización funcionó. Si el mapa optimizado muestra rojo concentrado en la esquina inferior izquierda (origen), la estrategia fue exitosa.
+¿Cuándo se actualiza?
+Tras el Paso 3 (Optimizar Slotting).
+
+Ruta Picking
+¿Qué muestra?
+La simulación visual de una orden de picking.
+Secciones:
+Table
+Sección	            Descripción
+Info superior	    SKUs en ruta, distancias, % de optimización
+Gráfico central	    Mapa 2D con: punto de inicio (⭐ verde), puntos de recogida numerados (🔴 rojo), línea de recorrido con degradado de color
+Tabla inferior	    Secuencia exacta: orden, SKU, coordenadas X/Y, distancia desde el punto anterior
+Colores de la ruta:
+La línea va de violeta (inicio) a amarillo (final) siguiendo el degradado de viridis
+¿Para qué sirve?
+Verificar que el algoritmo TSP realmente reduce el recorrido y entender la secuencia óptima de recogida.
+¿Cuándo se actualiza?
+Tras el Paso 4 (Simular Picking).
+
+Logs
+¿Qué muestra?
+El registro detallado de todo lo que ha pasado en la sesión.
+Formato:
+plain
+[HH:MM:SS] mensaje
+Colores por tipo de mensaje:
+Table
+Color	Significado	Ejemplo
+🔵 Azul	Info general	Parámetros de configuración
+🟢 Verde	Éxito	"Inventario generado"
+🟡 Naranja	Advertencia	Distancia inicial
+🔴 Rojo	Error	"Primero genera los datos"
+🟣 Morado	Título de sección	"PASO 1: Generación de Datos"
+¿Para qué sirve?
+Auditar paso a paso qué hizo el sistema
+Diagnosticar errores si algo falla
+Tener un historial de la sesión
+¿Cuándo se actualiza?
+En tiempo real, con cada acción que ejecutas.
+
+Resumen visual
+plain
+┌─────────────────────────────────────────────────────────────┐
+│  Dashboard    Inventario    Pedidos    Mapas    Ruta    Logs │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  Dashboard:  "Resumen ejecutivo con métricas y gráficos"    │
+│  Inventario: "Tabla de productos con filtros A/B/C"         │
+│  Pedidos:    "Historial de demanda simulada"                │
+│  Mapas:      "Dos heatmaps: antes vs después"               │
+│  Ruta:       "Mapa 2D de la ruta de picking + secuencia"    │
+│  Logs:       "Registro detallado de operaciones"            │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
